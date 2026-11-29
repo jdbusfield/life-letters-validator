@@ -22,7 +22,7 @@ export function previewNameLayout(name,metrics){
  });
 }
 export function previewTitlePhoto(width,height,position={x:50,y:50}){
- const diameter=197.4,scale=Math.max(diameter/width,diameter/height),w=width*scale,h=height*scale;
+ const diameter=197.4,zoom=Math.max(1,Math.min(3,position.zoom??1)),scale=Math.max(diameter/width,diameter/height)*zoom,w=width*scale,h=height*scale;
  return {x:63.3+(diameter-w)*(position.x??50)/100,y:108.3+(diameter-h)*(position.y??50)/100,width:w,height:h};
 }
 export function previewAtlasTile(index){return {x:(index%4)*324,y:Math.floor(index/4)*414};}

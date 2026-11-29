@@ -1410,8 +1410,11 @@ body {
 .child-photo-field { margin:24px 0; padding:20px; border:1px solid var(--border, #d8e2e6); border-radius:16px; background:#f3f8fc; }
 .child-photo-field h3 { margin:0 0 8px; }
 .child-photo-layout { display:flex; align-items:center; gap:24px; margin-top:18px; }
-.child-photo-circle { flex:0 0 180px; width:180px; height:180px; border-radius:50%; overflow:hidden; background:white; border:3px dotted #9dc5e8; display:grid; place-items:center; color:#526873; text-align:center; }
-.child-photo-circle img { width:100%; height:100%; object-fit:cover; }
+.child-photo-circle { position:relative; flex:0 0 180px; width:180px; height:180px; border-radius:50%; overflow:hidden; background:white; border:3px dotted #9dc5e8; display:grid; place-items:center; color:#526873; text-align:center; isolation:isolate; }
+.child-photo-circle img { position:absolute; max-width:none; max-height:none; object-fit:fill; }
+.child-photo-zoom-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.child-photo-zoom-buttons button { min-height:44px; }
+#childPhotoPosition input[type="range"] { min-height:44px; touch-action:pan-y; }
 .child-photo-controls { flex:1; min-width:0; }
 .child-photo-controls button { margin:0 8px 10px 0; }
 #childPhotoPosition label { display:block; font-size:13px; margin-top:8px; }

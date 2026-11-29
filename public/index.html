@@ -59,6 +59,9 @@
             <input type="file" id="childPhotoFile" accept="image/jpeg,image/png" aria-describedby="childPhotoHelp" hidden>
             <button class="btn btn-secondary" type="button" id="removeChildPhoto" hidden>Remove photo</button>
             <div id="childPhotoPosition" hidden>
+              <label for="childPhotoZoom">Zoom <output id="childPhotoZoomValue" for="childPhotoZoom">100%</output></label>
+              <input id="childPhotoZoom" type="range" min="1" max="3" step="0.01" value="1">
+              <div class="child-photo-zoom-buttons"><button id="childPhotoZoomOut" type="button" class="btn btn-secondary">− Zoom out</button><button id="childPhotoZoomIn" type="button" class="btn btn-secondary">+ Zoom in</button><button id="resetChildPhotoFrame" type="button" class="btn btn-secondary">Reset framing</button></div>
               <label for="childPhotoX">Move photo left / right</label><input id="childPhotoX" type="range" min="0" max="100" value="50">
               <label for="childPhotoY">Move photo up / down</label><input id="childPhotoY" type="range" min="0" max="100" value="50">
             </div>
