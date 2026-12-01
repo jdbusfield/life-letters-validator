@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261130-grandstander">
 </head>
 <body>
   <div class="page-wrapper">
@@ -44,7 +44,7 @@
       <p id="surveySaveStatus" role="status" aria-live="polite"></p>
       <div class="order-field child-name-field">
         <label for="childName">Child’s Name <span class="required-note">(required)</span></label>
-        <p class="field-help" id="childNameHelp">What name would you like on the title card? We suggest using just their first name. We’ll print it exactly as entered.</p>
+        <p class="field-help" id="childNameHelp">What name would you like on the title card? We suggest using just their first name. Your child’s name will appear in ALL CAPS on the title card.</p>
         <input type="text" id="childName" maxlength="80" placeholder="Enter your child’s name" aria-describedby="childNameHelp" autocomplete="off" required>
       </div>
       <section class="child-photo-field" aria-labelledby="childPhotoHeading">
@@ -208,6 +208,6 @@
   <script src="child-photo.js"></script>
   <script src="app.js"></script>
   <script type="module" src="letter-audio.js"></script>
-  <script type="module" src="card-preview.js"></script>
+  <script type="module" src="card-preview.js?v=20261130-grandstander"></script>
 </body>
 </html>

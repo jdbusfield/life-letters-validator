@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {PDFDocument} from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import {getTitleFontBytes,validateTitleName,curvedNameLayout,circlePhotoPlacement,NAME_ARC,TITLE_CIRCLE} from "../lib/titleCard.js";
+import {getTitleFontBytes,validateTitleName,curvedNameLayout,circlePhotoPlacement,NAME_ARC,TITLE_CIRCLE,drawCurvedTitleName,TITLE_NAME_SHADOW} from "../lib/titleCard.js";
 import {normalizeChildPhoto,safeDraft} from "../lib/surveyData.js";
 
-test("Poppins Bold names fit the allowed arc for short, accented, long and maximum-length input",async()=>{
+test("Grandstander Bold uppercase names fit the allowed arc for short, accented, long and maximum-length input",async()=>{
   const doc=await PDFDocument.create();doc.registerFontkit(fontkit);const font=await doc.embedFont(getTitleFontBytes(),{subset:true});
   const samples=["Mia","Éloïse","Alexandria-Josephine","W".repeat(80)];
-  const layouts=samples.map(name=>{validateTitleName(name);const layout=curvedNameLayout(font,name);assert.ok(layout.span<=NAME_ARC.maxRadians+1e-10);assert.ok(layout.size>0&&layout.size<=NAME_ARC.maxSize);assert.equal(layout.glyphs.map(g=>g.text).join(""),name);assert.ok(layout.glyphs.every(g=>g.x>9&&g.x<315&&g.y>207&&g.y<405));return layout;});
+  const layouts=samples.map(name=>{validateTitleName(name);const layout=curvedNameLayout(font,name);assert.ok(layout.span<=NAME_ARC.maxRadians+1e-10);assert.ok(layout.size>0&&layout.size<=NAME_ARC.maxSize);assert.equal(layout.glyphs.map(g=>g.text).join(""),name.toUpperCase());assert.ok(layout.glyphs.every(g=>g.x>9&&g.x<315&&g.y>207&&g.y<405));return layout;});
   assert.ok(layouts[2].size<layouts[0].size);assert.ok(layouts[3].size<layouts[2].size);
   assert.throws(()=>validateTitleName("child\nname"),/one line/);assert.throws(()=>validateTitleName("A".repeat(81)));assert.throws(()=>validateTitleName("🙂"),/cannot display/);
 });
@@ -59,4 +59,18 @@ test("only the set's dedicated TITLE photo can populate its title card",()=>{
   const value=normalizeChildPhoto({storagePath:photos[0].storage_path,photoUrl:"https://attacker.example/photo.jpg",position:{x:15,y:80}},survey,photos,true);
   assert.equal(value.photoUrl,"/api/surveys/my-set/photos/title");assert.deepEqual(value.position,{x:15,y:80});
   assert.throws(()=>normalizeChildPhoto({storagePath:photos[0].storage_path,position:{x:101,y:50}},survey,photos));
+});
+
+
+test("name renderer draws the full black shadow before uppercase white text",async()=>{
+ const doc=await PDFDocument.create();doc.registerFontkit(fontkit);
+ const font=await doc.embedFont(getTitleFontBytes(),{subset:true}),calls=[];
+ const layout=drawCurvedTitleName({drawText(text,options){calls.push({text,...options});}},font,"Christopher");
+ const n=layout.glyphs.length;
+ assert.equal(calls.length,2*n);assert.equal(calls.slice(n).map(g=>g.text).join(""),"CHRISTOPHER");
+ for(let i=0;i<n;i++){
+  assert.equal(calls[i].color.red,0);assert.equal(calls[i+n].color.red,1);
+  assert.ok(Math.abs(calls[i].x-calls[i+n].x-TITLE_NAME_SHADOW.x)<1e-10);
+  assert.ok(Math.abs(calls[i].y-calls[i+n].y-TITLE_NAME_SHADOW.y)<1e-10);
+ }
 });

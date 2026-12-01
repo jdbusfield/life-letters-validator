@@ -1041,7 +1041,7 @@ h2 {
 
 /* ---- Preview modal ---- */
 @font-face { font-family:LifeLettersCardRegular;src:url('/assets/card-preview/fonts/Poppins-Regular.ttf') format('truetype');font-weight:400;font-display:block; }
-@font-face { font-family:LifeLettersCardBold;src:url('/assets/card-preview/fonts/Poppins-Bold.ttf') format('truetype');font-weight:700;font-display:block; }
+@font-face { font-family:LifeLettersCardBold;src:url('/assets/card-preview/fonts/Grandstander-Bold.ttf?v=20261130') format('truetype');font-weight:700;font-display:block; }
 .preview-overlay {
   position: fixed;
   inset: 0;

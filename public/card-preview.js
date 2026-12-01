@@ -10,7 +10,7 @@ export function previewWordLayout(word,metrics){
  return {size,fits:width*size<=208};
 }
 export function previewNameLayout(name,metrics){
- const chars=segments(name),widths=chars.map(c=>measurePreviewText(c,metrics));
+ const chars=segments(String(name).toUpperCase()),widths=chars.map(c=>measurePreviewText(c,metrics));
  const width=widths.reduce((a,b)=>a+b,0)+Math.max(chars.length-1,0)*.018;
  if(!width)return [];
  const radius=117,size=Math.min(48,radius*(112*Math.PI/180)/width);
@@ -33,7 +33,7 @@ export function allowedPreviewPhoto(value,origin){
 let assets;
 async function getAssets(){
  return assets ||= Promise.all(['manifest.json','font-metrics.json'].map(async file=>{
-  const response=await fetch(`/assets/card-preview/${file}?v=20261125`);if(!response.ok)throw Error('Card artwork could not load. Please try Preview Cards again.');return response.json();
+  const response=await fetch(`/assets/card-preview/${file}?v=20261130-grandstander`);if(!response.ok)throw Error('Card artwork could not load. Please try Preview Cards again.');return response.json();
  })).catch(error=>{assets=null;throw error;});
 }
 function atlas(url,index){const tile=previewAtlasTile(index);return `<svg x="0" y="0" width="324" height="414" viewBox="${tile.x} ${tile.y} 324 414" overflow="hidden"><image href="${esc(url)}" x="0" y="0" width="1296" height="2898" preserveAspectRatio="none"/></svg>`;}
@@ -43,7 +43,9 @@ function placeholder(box,label){return `<rect x="${box.x}" y="${box.y}" width="$
 function titleFront(art,child,dimensions,name,metrics){
  let photo=placeholder({x:63.3,y:108.3,width:197.4,height:197.4},'Add child’s photo');
  if(child?.photoUrl&&dimensions)photo=image(child.photoUrl,previewTitlePhoto(dimensions.width,dimensions.height,child.position));
- const glyphs=previewNameLayout(name,metrics).map(g=>`<text transform="translate(${g.x} ${g.y}) rotate(${g.rotation})" font-size="${g.size}" font-family="LifeLettersCardBold" fill="white">${esc(g.text)}</text>`).join('');
+ const layout=previewNameLayout(name,metrics);
+ const draw=(g,x,y,fill)=>`<text transform="translate(${g.x+x} ${g.y+y}) rotate(${g.rotation})" font-size="${g.size}" font-family="LifeLettersCardBold" font-weight="700" fill="${fill}">${esc(g.text)}</text>`;
+ const glyphs=layout.map(g=>draw(g,1.8,2.4,'black')).join('')+layout.map(g=>draw(g,0,0,'white')).join('');
  return page(`<defs><clipPath id="preview-child-circle"><circle cx="162" cy="207" r="98.7"/></clipPath></defs><g clip-path="url(#preview-child-circle)">${photo}</g>${atlas(art.front,0)}${glyphs}`,'Title card with child’s name and photo');
 }
 function letterFront(art,index,entry){

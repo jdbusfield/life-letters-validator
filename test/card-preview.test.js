@@ -9,7 +9,7 @@ const metrics=JSON.parse(await readFile(new URL('../public/assets/card-preview/f
 test('preview text sizes and curved name positions match the print renderer',async()=>{
  const doc=await PDFDocument.create();doc.registerFontkit(fontkit);
  const regular=await doc.embedFont(await readFile(new URL('../lib/fonts/Poppins-Regular.ttf',import.meta.url)));
- const bold=await doc.embedFont(await readFile(new URL('../lib/fonts/Poppins-Bold.ttf',import.meta.url)));
+ const bold=await doc.embedFont(await readFile(new URL('../lib/fonts/Grandstander-Bold.ttf',import.meta.url)));
  for(const word of ['apple','Corey','office','butterfly','Wellington','Éloïse-Jane','A very long family name']){
   assert.ok(Math.abs(measurePreviewText(word,metrics.regular)-regular.widthOfTextAtSize(word,1))<1e-8,word);
   const layout=previewWordLayout(word,metrics.regular);assert.ok(layout.fits);assert.ok(regular.widthOfTextAtSize(word,layout.size)<=208);
