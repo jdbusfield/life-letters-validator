@@ -1,3 +1,4 @@
+import { reminderProcessor, reminderSettings } from "../lib/personalizationReminders.js";
 import { Router, raw } from "express";
 import supabase from "../lib/supabase.js";
 import { automationConfig, configurationProblems, paidOrderPlan, verifyShopifyHmac } from "../lib/shopifyOrders.js";
@@ -49,7 +50,7 @@ export function createAutomationAdminRouter({ db = supabase, getConfig = automat
         .select("id,order_reference,customer_email,status,attempts,error_code,created_at,sent_at,test_order")
         .order("created_at", { ascending: false }).limit(25);
       if (error) throw error;
-      res.json({ enabled: config.enabled, missing: configurationProblems(config), shop: config.shop, productIds: config.productIds, jobs: data });
+      res.json({ enabled: config.enabled, missing: configurationProblems(config), shop: config.shop, productIds: config.productIds, jobs: data, reminders: { ...reminderSettings(), ...reminderProcessor.health } });
     } catch {
       res.status(503).json({ error: "Order automation storage is not ready" });
     }

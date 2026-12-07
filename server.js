@@ -10,6 +10,7 @@ import uploadRoutes from "./routes/upload.js";
 import adminRoutes from "./routes/admin.js";
 import surveyRoutes from "./routes/surveys.js";
 import shopifyWebhookRoutes, { createAutomationAdminRouter } from "./routes/shopify.js";
+import { startPersonalizationReminderWorker } from "./lib/personalizationReminders.js";
 import { startSurveyEmailWorker } from "./lib/surveyEmail.js";
 import { startSubmissionAlertWorker, createSubmissionAlertAdminRouter } from "./lib/submissionAlerts.js";
 import { startPhotoRetentionWorker, createRetentionAdminRouter } from "./lib/photoRetention.js";
@@ -83,7 +84,7 @@ const httpServer = app.listen(PORT, () => {
   console.log(
     `\n  Life Letters running at http://localhost:${PORT}\n`
   );
-  stopWorkers.push(startSurveyEmailWorker(), startSubmissionAlertWorker(), startPhotoRetentionWorker(),startPdfWorker());
+  stopWorkers.push(startPersonalizationReminderWorker(), startSurveyEmailWorker(), startSubmissionAlertWorker(), startPhotoRetentionWorker(),startPdfWorker());
 });
 process.once("SIGTERM", () => {
   stopWorkers.forEach(stop => stop?.());
