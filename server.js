@@ -84,6 +84,7 @@ const httpServer = app.listen(PORT, () => {
   console.log(
     `\n  Life Letters running at http://localhost:${PORT}\n`
   );
+  if(process.env.SEND_OWNER_REMINDER_TESTS==='20261207')import('./lib/reminderEmailTests.js').then(m=>m.runReminderEmailTests()).catch(()=>console.error('Owner reminder email tests could not complete; check test delivery records before retrying'));
   stopWorkers.push(startPersonalizationReminderWorker(), startSurveyEmailWorker(), startSubmissionAlertWorker(), startPhotoRetentionWorker(),startPdfWorker());
 });
 process.once("SIGTERM", () => {
