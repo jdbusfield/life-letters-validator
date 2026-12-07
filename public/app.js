@@ -267,6 +267,7 @@ function buildGrid() {
             aria-label="Clear word for ${displayLetter(letter)}" title="Clear word" hidden>Clear</button>
         </div>
         <div class="letter-feedback" id="feedback-${letter}"></div>
+        <p class="letter-completion" id="completion-${letter}" role="status"></p>
         ${
           suggestions.length > 0
             ? `<div class="suggestion-chips" id="suggestions-${letter}">
@@ -690,7 +691,7 @@ function updateCard(letter, status, feedbackHtml) {
   card.classList.remove("valid", "invalid", "validating");
 
   if (status === "valid") {
-    card.classList.add("valid");
+    if(state[letter].isDefault || state[letter].storagePath)card.classList.add("valid");
     feedback.className = "letter-feedback success";
   } else if (status === "invalid" || status === "error") {
     card.classList.add("invalid");
@@ -812,7 +813,7 @@ function abbreviate(list, max = 8) {
 }
 
 function updateSubmitButton() {
-  for (const letter of Object.keys(state)) updateWordField(letter);
+  for (const letter of Object.keys(state)) { updateWordField(letter); refreshLetterCompletion(letter); }
   const { empty, invalid, validating, pending, name, email } =
     getCompletionStatus();
 
@@ -1362,4 +1363,11 @@ function showToast(message) {
       toast.style.display = "none";
     }, 300);
   }, 3200);
+}
+
+function refreshLetterCompletion(letter){
+ const s=state[letter],result=window.LifeLettersCompletion.evaluate(s,window.LifeLettersPhotoSaves?.busy(letter));
+ const card=document.getElementById(`card-${letter}`),label=document.getElementById(`completion-${letter}`);
+ card.classList.toggle('valid',result.complete);card.classList.toggle('needs-photo',result.needsPhoto);
+ if(label)label.textContent=result.message;
 }

@@ -33,7 +33,7 @@ export function allowedPreviewPhoto(value,origin){
 let assets;
 async function getAssets(){
  return assets ||= Promise.all(['manifest.json','font-metrics.json'].map(async file=>{
-  const response=await fetch(`/assets/card-preview/${file}?v=20261130-grandstander`);if(!response.ok)throw Error('Card artwork could not load. Please try Preview Cards again.');return response.json();
+  const response=await fetch(`/assets/card-preview/${file}?v=20261206-lilita`);if(!response.ok)throw Error('Card artwork could not load. Please try Preview Cards again.');return response.json();
  })).catch(error=>{assets=null;throw error;});
 }
 function atlas(url,index){const tile=previewAtlasTile(index);return `<svg x="0" y="0" width="324" height="414" viewBox="${tile.x} ${tile.y} 324 414" overflow="hidden"><image href="${esc(url)}" x="0" y="0" width="1296" height="2898" preserveAspectRatio="none"/></svg>`;}

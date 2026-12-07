@@ -5,7 +5,7 @@ import fontkit from "@pdf-lib/fontkit";
 import {getTitleFontBytes,validateTitleName,curvedNameLayout,circlePhotoPlacement,NAME_ARC,TITLE_CIRCLE,drawCurvedTitleName,TITLE_NAME_SHADOW} from "../lib/titleCard.js";
 import {normalizeChildPhoto,safeDraft} from "../lib/surveyData.js";
 
-test("Grandstander Bold uppercase names fit the allowed arc for short, accented, long and maximum-length input",async()=>{
+test("Lilita One uppercase names fit the allowed arc for short, accented, long and maximum-length input",async()=>{
   const doc=await PDFDocument.create();doc.registerFontkit(fontkit);const font=await doc.embedFont(getTitleFontBytes(),{subset:true});
   const samples=["Mia","Éloïse","Alexandria-Josephine","W".repeat(80)];
   const layouts=samples.map(name=>{validateTitleName(name);const layout=curvedNameLayout(font,name);assert.ok(layout.span<=NAME_ARC.maxRadians+1e-10);assert.ok(layout.size>0&&layout.size<=NAME_ARC.maxSize);assert.equal(layout.glyphs.map(g=>g.text).join(""),name.toUpperCase());assert.ok(layout.glyphs.every(g=>g.x>9&&g.x<315&&g.y>207&&g.y<405));return layout;});

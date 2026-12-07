@@ -46,6 +46,7 @@ const router = Router();
 
 // GET /api/letter-data — return all letter reference data to the frontend
 router.get("/api/letter-data", (_req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
   res.json({
     letterData: LETTER_DATA,
     defaultCards: DEFAULT_CARDS,
