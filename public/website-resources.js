@@ -3,6 +3,7 @@
  const base=script?.dataset.origin||new URL(script?.src||location.href).origin;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function sounds(root){
+  if(root.dataset.llReady)return;root.dataset.llReady="true";
   try{
    const response=await fetch(base+'/api/letter-data');if(!response.ok)throw Error();const data=await response.json();
    root.innerHTML='<div class="ll-reference-grid">'+Object.keys(data.wordSuggestions).map(letter=>{
@@ -13,6 +14,7 @@
   }catch{root.innerHTML=`<p>We couldn’t load the sounds just now. <a href="${base}/letter-sounds.html">Open the sounds reference</a> or refresh to try again.</p>`;}
  }
  function examples(root){
+  if(root.dataset.llReady)return;root.dataset.llReady="true";
   const sets=[{id:'niko',label:root.dataset.nikoLabel||'Niko’s blue set'},{id:'reilly',label:root.dataset.reillyLabel||'Reilly’s pink set'}];
   root.innerHTML=sets.map((set,index)=>`<section class="ll-example-set" aria-label="${esc(set.label)}"><div class="ll-example-heading"><h3>${esc(set.label)}</h3><div><button type="button" data-move="-1" aria-label="Previous card in ${esc(set.label)}">←</button><button type="button" data-move="1" aria-label="Next card in ${esc(set.label)}">→</button></div></div><p>Swipe or scroll through a–z. Tap “Show back” to see the parent script.</p><div class="ll-example-track" tabindex="0" role="region" aria-label="26 letter cards, ${esc(set.label)}">${[...'abcdefghijklmnopqrstuvwxyz'].map((letter,i)=>{const slot=String(i+1).padStart(2,'0'),label=letter==='q'?'qu':letter;return `<article class="ll-example-card"><h4>${label}</h4><img src="${base}/examples/${set.id}/${slot}-front.webp" data-front="${base}/examples/${set.id}/${slot}-front.webp" data-back="${base}/examples/${set.id}/${slot}-back.webp" data-side="front" width="612" height="792" loading="lazy" decoding="async" alt="${esc(set.label)}, ${label} card front"><button type="button" data-flip aria-pressed="false" aria-label="Show back of ${label} card in ${esc(set.label)}">Show back</button></article>`;}).join('')}</div></section>`).join('');
   root.addEventListener('click',event=>{
