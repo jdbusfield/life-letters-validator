@@ -259,5 +259,6 @@ router.post(
 router.get("/admin", (_req, res) => {
   res.sendFile(join(__dirname, "..", "public", "admin.html"));
 });
+router.get('/admin/tools',(_req,res)=>res.sendFile(join(__dirname,'..','public','admin-tools.html')));
 
 export default router;

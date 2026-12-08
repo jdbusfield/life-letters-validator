@@ -11,6 +11,7 @@ import { cardPersonalization } from "../lib/cardPersonalization.js";
 import { PHOTO_PERMISSION_VERSION, hasPhotoPermission, requirePhotoPermission, requirePersonalizationAvailable } from "../lib/photoPrivacy.js";
 import { PHOTO_BUCKET, LETTERS, TITLE_PHOTO_SLOT, normalizeChildPhoto, cookiePath, hashToken, newToken, validToken, isId, fault, safeDraft, submissionEntries, makeSurveyRows, photoUrl } from "../lib/surveyData.js";
 import { validateTitleName } from "../lib/titleCard.js";
+import {recordFirstPersonalizationSave} from '../lib/adminTracker.js';
 
 const cookieName = "ll_survey_access";
 function tokenFromCookie(req) {
@@ -96,6 +97,7 @@ export function createSurveyRouter({ db = supabase, validate = entries => valida
       .select("revision,updated_at").maybeSingle();
     if (error) throw error;
     if (!data) throw fault(409, "This personalization form changed on another device. Reload before editing further.");
+    await recordFirstPersonalizationSave(db,survey,draft);
     res.json({ revision: data.revision, updatedAt: data.updated_at });
   }));
   router.post("/api/surveys/:id/photos/:letter", (req, res, next) => {

@@ -15,6 +15,7 @@ import { startSurveyEmailWorker } from "./lib/surveyEmail.js";
 import { startSubmissionAlertWorker, createSubmissionAlertAdminRouter } from "./lib/submissionAlerts.js";
 import { startPhotoRetentionWorker, createRetentionAdminRouter } from "./lib/photoRetention.js";
 import {startPdfWorker,createPdfQueueAdminRouter} from './lib/pdfQueue.js';
+import {createTrackerRouter,verifyTrackerStorage} from './lib/adminTracker.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -56,6 +57,7 @@ app.use(express.static(join(__dirname, "public")));
 app.use(apiRoutes);
 app.use(uploadRoutes);
 app.use(adminRoutes);
+app.use(createTrackerRouter());
 app.use(surveyRoutes);
 app.use(createAutomationAdminRouter());
 app.use(createSubmissionAlertAdminRouter());
@@ -81,6 +83,7 @@ app.use((err, _req, res, next) => {
 const PORT = process.env.PORT || 3456;
 const stopWorkers = [];
 const httpServer = app.listen(PORT, () => {
+  verifyTrackerStorage();
   console.log(
     `\n  Life Letters running at http://localhost:${PORT}\n`
   );

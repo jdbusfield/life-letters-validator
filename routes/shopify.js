@@ -48,6 +48,7 @@ export function createAutomationAdminRouter({ db = supabase, getConfig = automat
       if (!db) return res.status(503).json({ error: "Database not configured" });
       const { data, error } = await db.from("shopify_survey_emails")
         .select("id,order_reference,customer_email,status,attempts,error_code,created_at,sent_at,test_order")
+        .neq('shopify_shop_domain','admin-tracker.internal')
         .order("created_at", { ascending: false }).limit(25);
       if (error) throw error;
       res.json({ enabled: config.enabled, missing: configurationProblems(config), shop: config.shop, productIds: config.productIds, jobs: data, reminders: { ...reminderSettings(), ...reminderProcessor.health } });

@@ -74,6 +74,8 @@ function showDashboard() {
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("dashboard").style.display = "block";
   loadOrders();
+  const requestedOrder=new URLSearchParams(location.search).get('order');
+  if(requestedOrder && /^[0-9a-f-]{36}$/i.test(requestedOrder))viewOrder(requestedOrder);
   window.loadSavedSurveys?.();
   window.loadOrderAutomation?.();
   window.loadSubmissionAlerts?.();
