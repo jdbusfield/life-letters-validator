@@ -9,6 +9,13 @@ import apiRoutes from "./routes/api.js";
 import uploadRoutes from "./routes/upload.js";
 import adminRoutes from "./routes/admin.js";
 import surveyRoutes from "./routes/surveys.js";
+import shopifyWebhookRoutes, { createAutomationAdminRouter } from "./routes/shopify.js";
+import { startPersonalizationReminderWorker } from "./lib/personalizationReminders.js";
+import { startSurveyEmailWorker } from "./lib/surveyEmail.js";
+import { startSubmissionAlertWorker, createSubmissionAlertAdminRouter } from "./lib/submissionAlerts.js";
+import { startPhotoRetentionWorker, createRetentionAdminRouter } from "./lib/photoRetention.js";
+import {startPdfWorker,createPdfQueueAdminRouter} from './lib/pdfQueue.js';
+import {createTrackerRouter,verifyTrackerStorage} from './lib/adminTracker.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -26,6 +33,8 @@ app.use((_req, res, next) => {
 });
 
 // Middleware
+// Shopify signatures must be verified against the exact bytes, before JSON parsing.
+app.use(shopifyWebhookRoutes);
 app.use(express.json());
 app.use(
   session({
@@ -48,7 +57,12 @@ app.use(express.static(join(__dirname, "public")));
 app.use(apiRoutes);
 app.use(uploadRoutes);
 app.use(adminRoutes);
+app.use(createTrackerRouter());
 app.use(surveyRoutes);
+app.use(createAutomationAdminRouter());
+app.use(createSubmissionAlertAdminRouter());
+app.use(createRetentionAdminRouter());
+app.use(createPdfQueueAdminRouter());
 
 // Multer error handler
 app.use((err, _req, res, next) => {
@@ -67,8 +81,17 @@ app.use((err, _req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3456;
-app.listen(PORT, () => {
+const stopWorkers = [];
+const httpServer = app.listen(PORT, () => {
+  verifyTrackerStorage();
   console.log(
     `\n  Life Letters running at http://localhost:${PORT}\n`
   );
+  if(process.env.SEND_OLDER_FIRST_REMINDERS==='20261207')import('./lib/olderOrderReminders.js').then(m=>m.sendOlderFirstReminders()).catch(error=>console.error('Older order reminders stopped',{reason:String(error.message||'unknown').slice(0,160)}));
+  if(process.env.SEND_OWNER_REMINDER_TESTS==='20261207')import('./lib/reminderEmailTests.js').then(m=>m.runReminderEmailTests()).catch(error=>console.error('Owner reminder email tests could not complete',{reason:String(error.message||'unknown').slice(0,160)}));
+  stopWorkers.push(startPersonalizationReminderWorker(), startSurveyEmailWorker(), startSubmissionAlertWorker(), startPhotoRetentionWorker(),startPdfWorker());
+});
+process.once("SIGTERM", () => {
+  stopWorkers.forEach(stop => stop?.());
+  httpServer.close();
 });

@@ -1,0 +1,18 @@
+{
+  "permissionConfirmed": "2026-12-06",
+  "sets": [
+    {
+      "id": "reese",
+      "label": "Reese\u2019s pink set",
+      "color": "pink",
+      "letters": 26
+    },
+    {
+      "id": "niko",
+      "label": "Niko\u2019s blue set",
+      "color": "blue",
+      "letters": 26
+    }
+  ],
+  "updated": "2026-12-07"
+}
