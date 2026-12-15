@@ -6,7 +6,7 @@ The order tracker is served at `/admin`. Existing PDF, form creation/reopening, 
 
 Purchased → Personalization started → Submitted → PDF ready for review → Canva & printing → Printed / ready to pack → Shipped.
 
-There is no Ready for Canva stage. The first four stages are computed from saved source records; Canva, printing, and shipping are recorded by the team. This release does not register Shopify fulfillment webhooks or place Canva print orders. Use the Shopify order link for labels and fulfillment, then mark the corresponding set shipped in this dashboard.
+There is no Ready for Canva stage. The first four stages are computed from saved source records; Canva, printing, and shipping are recorded by the team. Shopify fulfillment webhooks synchronize tracking into set details. Label purchase does not advance the set or start retention; mark the matching set shipped after carrier handoff. This dashboard does not place Canva print orders or buy postage.
 
 Each purchased set is its own row. Shopify orders are shown by default; test and manual/earlier-system records have a separate source view. Paid-order provisioning issues without a linked form are flagged separately. Reads paginate through all source rows instead of silently stopping at a PostgREST default page limit. The tracker combines `surveys`, `orders`, current-revision `pdf_jobs`, `shopify_survey_emails`, and `survey_retention` without changing their customer state during a read.
 

@@ -1,3 +1,4 @@
+import {createTrackingWebhookRouter} from "../lib/shopifyTracking.js";
 import { reminderProcessor, reminderSettings } from "../lib/personalizationReminders.js";
 import { Router, raw } from "express";
 import supabase from "../lib/supabase.js";
@@ -5,6 +6,7 @@ import { automationConfig, configurationProblems, paidOrderPlan, verifyShopifyHm
 
 export function createShopifyWebhookRouter({ db = supabase, getConfig = automationConfig } = {}) {
   const router = Router();
+  router.use(createTrackingWebhookRouter({db,getConfig}));
   router.post("/webhooks/shopify/orders-paid", raw({ type: "application/json", limit: "2mb" }), async (req, res) => {
     res.set("Cache-Control", "no-store");
     const config = getConfig();
