@@ -5,14 +5,14 @@ import {deriveSet,trackerSnapshot,editTracker,validateEdit,TRACKER_DOMAIN,create
 import {db,fixture} from './helpers/admin-tracker-db.js';
 const sid='10000000-0000-4000-8000-000000000001',oid='20000000-0000-4000-8000-000000000001',jid='30000000-0000-4000-8000-000000000001';
 const now='2026-12-08T18:00:00.000Z';
-test('all eight stages derive from current records; stale PDFs and reopened forms never advance',()=>{
+test('combined production stages derive from current records; stale PDFs and reopened forms never advance',()=>{
  const f=fixture(),survey=f.surveys[0],order=f.orders[0],pdf=f.pdf_jobs[0];
  assert.equal(deriveSet({survey:{...survey,status:'draft',draft:{letters:{}}},order}).stage,0);
  assert.equal(deriveSet({survey:{...survey,status:'draft'},order}).stage,1);
  assert.equal(deriveSet({survey,order:{...order,pdf_url:null}}).stage,2);
  assert.equal(deriveSet({survey,order,pdf}).stage,3);
  assert.equal(deriveSet({survey,order,pdf:{...pdf,state:'running'}}).stage,2);
- for(const [manualStage,stage] of [['canva',4],['print_ordered',5]])assert.equal(deriveSet({survey,order:{...order,status:'in_progress'},record:{manualStage,orderRevision:8}}).stage,stage);
+ for(const [manualStage,stage] of [['canva',5],['print_ordered',5]])assert.equal(deriveSet({survey,order:{...order,status:'in_progress'},record:{manualStage,orderRevision:8}}).stage,stage);
  assert.equal(deriveSet({survey,order:{...order,status:'printed'}}).stage,6);
  assert.equal(deriveSet({survey,order:{...order,status:'shipped'}}).stage,7);
  assert.equal(deriveSet({survey,order:{...order,status:'in_progress'},record:{manualStage:'print_ordered',orderRevision:7}}).stage,3);
@@ -36,11 +36,10 @@ test('notes and Canva links persist separately without altering reminder ledger 
  const reload=await trackerSnapshot(database);assert.equal(reload.sets[0].notes.length,1);
  await assert.rejects(editTracker(database,sid,{version:0,action:'note',note:'stale'}),e=>e.status===409);
 });
-test('forward-only production updates require PDF review, preserve history, and schedule retention on shipment',async()=>{
+test('one-click combined production updates preserve history and schedule retention only on shipment',async()=>{
  const database=db();let v=0;
- await assert.rejects(editTracker(database,sid,{version:v,action:'advance',stage:'canva'}),e=>e.status===400);
  await assert.rejects(editTracker(database,sid,{version:v,action:'advance',stage:'printed'}),e=>e.status===409);
- for(const stage of ['canva','print_ordered','printed','shipped']){
+ for(const stage of ['print_ordered','printed','shipped']){
   const s=await editTracker(database,sid,{version:v++,action:'advance',stage,reviewed:true,carrier:'USPS Ground Advantage',tracking:'TEST-ONLY'});
   assert.equal(s.history.length,v);
  }
@@ -82,4 +81,43 @@ test('tracker endpoints reject unauthenticated and cross-origin writes',async()=
   assert.equal((await fetch(base+'/api/admin/tracker/'+sid,{method:'POST',headers:{'x-test-admin':'yes','content-type':'application/json',origin:'https://evil.test'},body:JSON.stringify({version:0,action:'note',note:'no'})})).status,403);
   const response=await fetch(base+'/api/admin/tracker',{headers:{'x-test-admin':'yes'}});assert.equal(response.status,200);assert.equal((await response.json()).sets.length,1);
  }finally{await new Promise(r=>server.close(r));}
+});
+
+test('notifications are unread until acknowledged and persist across refresh without changing orders or email jobs',async()=>{
+ const database=db(),beforeOrders=structuredClone(database.tables.orders),beforeEmail=structuredClone(database.tables.shopify_survey_emails[0]);
+ let s=(await trackerSnapshot(database)).sets[0];assert.equal(s.notification.title,'PDF ready for review');assert.equal(s.notification.unread,true);
+ s=await editTracker(database,sid,{version:s.version,action:'read',key:s.notification.key});assert.equal(s.notification.unread,false);
+ assert.equal((await trackerSnapshot(database)).sets[0].notification.unread,false);
+ assert.deepEqual(database.tables.orders,beforeOrders);assert.deepEqual(database.tables.shopify_survey_emails[0],beforeEmail);
+ await assert.rejects(editTracker(database,sid,{version:0,action:'note',note:'other device stale'}),e=>e.status===409);
+});
+test('PDF readiness and resubmission create fresh unread notifications; stale acknowledgements cannot dismiss them',async()=>{
+ const database=db();database.tables.orders[0].pdf_url=null;database.tables.pdf_jobs[0].state='queued';
+ let s=(await trackerSnapshot(database)).sets[0];assert.equal(s.notification.title,'New form submitted');const preparingKey=s.notification.key;
+ await editTracker(database,sid,{version:0,action:'read',key:preparingKey});
+ database.tables.orders[0].pdf_url='private:survey-pdfs/current.pdf';database.tables.pdf_jobs[0].state='ready';
+ s=(await trackerSnapshot(database)).sets[0];assert.equal(s.notification.unread,true);
+ await assert.rejects(editTracker(database,sid,{version:s.version,action:'read',key:preparingKey}),e=>e.status===409);
+ await editTracker(database,sid,{version:s.version,action:'read',key:s.notification.key});
+ database.tables.orders[0].survey_revision=9;database.tables.pdf_jobs[0].revision=9;
+ s=(await trackerSnapshot(database)).sets[0];assert.equal(s.notification.unread,true);
+ database.tables.surveys[0].status='draft';assert.equal((await trackerSnapshot(database)).sets[0].notification,null);
+});
+test('production, deleted, and cancelled sets have no unread submission notifications',()=>{
+ const f=fixture(),survey=f.surveys[0],order=f.orders[0];
+ for(const status of ['printed','shipped'])assert.equal(deriveSet({survey,order:{...order,status}}).notification,null);
+ assert.equal(deriveSet({survey,order:{...order,status:'in_progress'},record:{manualStage:'canva',orderRevision:8}}).notification,null);
+ assert.equal(deriveSet({survey:{...survey,personalization_deleted_at:now},order}).notification,null);
+ assert.equal(deriveSet({survey,order,job:{message:{cancelledAt:now}}}).notification,null);
+});
+test('legacy Canva and printing records share one stage while preserving original history and dates',()=>{
+ const f=fixture();for(const [manualStage,oldStage] of [['canva',4],['print_ordered',5]]){
+  const record={manualStage,orderRevision:8,history:[{stage:oldStage,orderRevision:8,at:now,label:'Original milestone'}]};
+  const s=deriveSet({survey:f.surveys[0],order:{...f.orders[0],status:'in_progress'},record});
+  assert.equal(s.stage,5);assert.equal(s.stageLabel,'Canva & printing');assert.equal(s.stageAt,now);assert.deepEqual(s.history,record.history);
+ }
+});
+test('legacy Canva sets can move directly to printed, with no early retention scheduling',async()=>{
+ const database=db();database.tables.orders[0].status='in_progress';database.tables.shopify_survey_emails.push({id:'50000000-0000-4000-8000-000000000001',shopify_shop_domain:TRACKER_DOMAIN,shopify_order_id:sid,message:{kind:'admin_tracker',record:{version:0,manualStage:'canva',orderRevision:8,history:[]}}});
+ const s=await editTracker(database,sid,{version:0,action:'advance',stage:'printed'});assert.equal(s.stage,6);assert.equal(database.tables.survey_retention.length,0);
 });
