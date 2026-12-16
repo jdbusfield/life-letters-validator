@@ -50,3 +50,10 @@ test("custom words still use AI without overriding reviewed batch verdicts", asy
   assert.match(request.input[1].content, /Benny/);
   assert.doesNotMatch(request.input[1].content, /x-ray|gift/);
 });
+
+test('A rejects aunt, aunty and auntie, including names/phrases and case variants',async()=>{
+ for(const word of ['aunt','AUNT','aunty','Auntie Sophia','aunt Mary',"aunt's house",'aunty-anne']){
+  assert.equal((await validateSingle('A',word,noAI)).valid,false,word);
+  assert.equal((await validateBatch([{letter:'A',word}],noAI)).A.valid,false,word);
+ }
+});

@@ -3,6 +3,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import supabase from "../lib/supabase.js";
 import { regenerateOrderPDF, readOrderPDF } from "../lib/pdfGenerator.js";
+import {enqueuePrivatePDF} from '../lib/pdfQueue.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -16,34 +17,6 @@ function requireAdmin(req, res, next) {
   }
   res.status(401).json({ error: "Unauthorized" });
 }
-
-// POST /api/admin/login
-router.post("/api/admin/login", (req, res) => {
-  const { password } = req.body;
-  const adminPassword = process.env.ADMIN_PASSWORD;
-
-  if (!adminPassword) {
-    return res.status(503).json({ error: "Admin not configured" });
-  }
-
-  if (password === adminPassword) {
-    req.session.isAdmin = true;
-    res.json({ success: true });
-  } else {
-    res.status(401).json({ error: "Invalid password" });
-  }
-});
-
-// POST /api/admin/logout
-router.post("/api/admin/logout", (req, res) => {
-  req.session.destroy();
-  res.json({ success: true });
-});
-
-// GET /api/admin/check — check if logged in
-router.get("/api/admin/check", (req, res) => {
-  res.json({ authenticated: !!(req.session && req.session.isAdmin) });
-});
 
 // GET /api/admin/orders — list all orders
 router.get("/api/admin/orders", requireAdmin, async (req, res) => {
@@ -131,7 +104,8 @@ router.patch(
         return res.status(400).json({ error: "Invalid status" });
       }
 
-      const { data: existing } = await supabase.from("orders").select("survey_id").eq("id", req.params.orderId).single();
+      const { data: existing } = await supabase.from("orders").select("survey_id,personalization_deleted_at").eq("id", req.params.orderId).single();
+      if (existing?.personalization_deleted_at) return res.status(410).json({ error: "The personalization files for this set have been removed" });
       if (existing?.survey_id) {
         const { data, error } = await supabase.rpc("set_life_letters_order_status", { p_order_id: req.params.orderId, p_status: status });
         if (error?.code === "22023") return res.status(409).json({ error: "This customer is still editing their cards. Wait for resubmission before preparing this set." });
@@ -165,6 +139,16 @@ router.get("/api/admin/export/:orderId", requireAdmin, async (req, res) => {
       return res.status(503).json({ error: "Database not configured" });
     }
 
+    const {data:savedSet}=await supabase.from('orders').select('*').eq('id',req.params.orderId).single();
+    if(savedSet?.survey_id){
+      if(!savedSet.pdf_url){
+        const job=await enqueuePrivatePDF(savedSet);
+        return res.status(202).json({queued:true,state:job.state,message:'PDF queued. Check PDF preparation in admin.'});
+      }
+      res.set('Content-Type','application/pdf').set('Cache-Control','private, no-store');
+      res.set('Content-Disposition',`attachment; filename="life-letters-order-${savedSet.order_number}.pdf"`);
+      return res.send(await readOrderPDF(savedSet));
+    }
     const pdfUrl = await regenerateOrderPDF(req.params.orderId);
     if (!pdfUrl) {
       return res.status(500).json({ error: "PDF generation failed" });
@@ -226,6 +210,11 @@ router.post(
   requireAdmin,
   async (req, res) => {
     try {
+      const {data:savedSet}=await supabase.from('orders').select('*').eq('id',req.params.orderId).single();
+      if(savedSet?.survey_id){
+        const job=await enqueuePrivatePDF(savedSet,{force:true});
+        return res.status(202).json({queued:true,state:job.state,message:'PDF queued. You may continue working; its status appears in PDF preparation.'});
+      }
       const pdfUrl = await regenerateOrderPDF(req.params.orderId);
       if (!pdfUrl) {
         return res.status(500).json({ error: "PDF generation failed" });
@@ -242,5 +231,6 @@ router.post(
 router.get("/admin", (_req, res) => {
   res.sendFile(join(__dirname, "..", "public", "admin.html"));
 });
+router.get('/admin/tools',(_req,res)=>res.sendFile(join(__dirname,'..','public','admin-tools.html')));
 
 export default router;
