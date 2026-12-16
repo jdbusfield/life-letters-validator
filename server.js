@@ -4,6 +4,8 @@ import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import dotenv from "dotenv";
 import multer from "multer";
+import supabase from "./lib/supabase.js";
+import {adminSessionOptions, createAdminAuthRouter} from "./lib/adminSession.js";
 
 import apiRoutes from "./routes/api.js";
 import uploadRoutes from "./routes/upload.js";
@@ -36,19 +38,9 @@ app.use((_req, res, next) => {
 // Shopify signatures must be verified against the exact bytes, before JSON parsing.
 app.use(shopifyWebhookRoutes);
 app.use(express.json());
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || "life-letters-default-secret",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: process.env.NODE_ENV === "production",
-      httpOnly: true,
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    },
-  })
-);
+const sessionOptions = adminSessionOptions({db:supabase});
+app.use(session(sessionOptions));
+app.use(createAdminAuthRouter({Router:express.Router,store:sessionOptions.store}));
 
 // Static files
 app.use(express.static(join(__dirname, "public")));
@@ -75,7 +67,7 @@ app.use((err, _req, res, next) => {
     return res.status(400).json({ error: err.message });
   }
   if (err) {
-    return res.status(400).json({ error: err.message });
+    return res.status(err.status || 400).json({ error: err.message });
   }
   next();
 });

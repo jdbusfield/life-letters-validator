@@ -18,34 +18,6 @@ function requireAdmin(req, res, next) {
   res.status(401).json({ error: "Unauthorized" });
 }
 
-// POST /api/admin/login
-router.post("/api/admin/login", (req, res) => {
-  const { password } = req.body;
-  const adminPassword = process.env.ADMIN_PASSWORD;
-
-  if (!adminPassword) {
-    return res.status(503).json({ error: "Admin not configured" });
-  }
-
-  if (password === adminPassword) {
-    req.session.isAdmin = true;
-    res.json({ success: true });
-  } else {
-    res.status(401).json({ error: "Invalid password" });
-  }
-});
-
-// POST /api/admin/logout
-router.post("/api/admin/logout", (req, res) => {
-  req.session.destroy();
-  res.json({ success: true });
-});
-
-// GET /api/admin/check — check if logged in
-router.get("/api/admin/check", (req, res) => {
-  res.json({ authenticated: !!(req.session && req.session.isAdmin) });
-});
-
 // GET /api/admin/orders — list all orders
 router.get("/api/admin/orders", requireAdmin, async (req, res) => {
   try {

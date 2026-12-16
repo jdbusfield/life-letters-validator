@@ -22,7 +22,7 @@ The database status write and metadata write are not one SQL transaction. If rec
 
 Historical imports/print orders are not backfilled by assumption. Printed/shipped source statuses remain authoritative. Unknown dates display Not recorded. The first meaningful-save time is recorded for newly started forms; earlier in-progress forms do not get invented start times. The tracker never returns private access-token hashes, storage paths, provider email IDs, or actual photo data. Personalization is hidden after purge/deletion; managed Canva/downloaded copies still need the existing external cleanup process. Internal operational notes are admin-only records, not a customer photo archive.
 
-Startup reads the source tables and verifies JSONB storage against a dedicated internal health record with no buyer, child, email, or order association. Logs contain counts and readiness, never customer payloads or credentials. Existing sessions may need a fresh login after deployment because the existing service uses its original in-memory session configuration.
+Startup reads the source tables and verifies JSONB storage against a dedicated internal health record with no buyer, child, email, or order association. Logs contain counts and readiness, never customer payloads or credentials. Admin sessions now use the durable private ledger and a rolling 30-day cookie; deployments and server restarts preserve them. The initial upgrade requires one fresh login. Signing out or changing ADMIN_PASSWORD or SESSION_SECRET invalidates access.
 
 ## Verification
 
