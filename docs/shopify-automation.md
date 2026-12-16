@@ -38,3 +38,9 @@ The email service accepts a stable idempotency key per job. Temporary failures r
 Run the Node suite including `test/shopify-automation.test.js`. It checks raw-body signatures, exact store/topic matching, paid/product gating, per-unit links, duplicate notifications, safe failures, email escaping, stable provider idempotency, replaced-link rejection, and durable send outcomes without making real email requests.
 
 Official references: [Shopify webhook verification](https://shopify.dev/docs/apps/build/webhooks/verify-deliveries), [merchant webhook setup](https://help.shopify.com/en/manual/fulfillment/setup/notifications/webhooks), [Resend sending](https://resend.com/docs/api-reference/emails/send-email), [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction), and [email idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+### Resend an existing personalization email
+
+Under More tools → Shopify orders & personalization form emails, **Resend form email** sends another copy to the stored order email, keeping the existing draft forms and private access tokens. Confirm the displayed order and recipient before sending. The action requires an admin session, the configured store, a sent original non-test order, and an unchanged recipient. Submitted forms and cancelled/refunded orders are excluded. It never rotates private links or resets progress.
+
+The original status/provider record and automated reminders remain intact. Manual resend outcomes are recorded in message.manualResend, with the preceding ten outcomes retained. A durable compare-and-swap claim and a separate stable Resend idempotency key prevent duplicate timeout retries; unconfirmed attempts older than twenty hours require provider review. A recently accepted manual resend is reused for five minutes to guard against double-clicks. Acceptance confirms the provider accepted the message, not inbox delivery.

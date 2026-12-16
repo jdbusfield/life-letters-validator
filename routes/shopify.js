@@ -1,3 +1,4 @@
+import {createResendFormRouter} from "../lib/resendFormEmail.js";
 import {createTrackingWebhookRouter} from "../lib/shopifyTracking.js";
 import { reminderProcessor, reminderSettings } from "../lib/personalizationReminders.js";
 import { Router, raw } from "express";
@@ -42,6 +43,7 @@ export function createShopifyWebhookRouter({ db = supabase, getConfig = automati
 
 export function createAutomationAdminRouter({ db = supabase, getConfig = automationConfig } = {}) {
   const router = Router();
+  router.use(createResendFormRouter({db,getConfig}));
   router.get("/api/admin/automation", async (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!req.session?.isAdmin) return res.status(401).json({ error: "Unauthorized" });
