@@ -42,7 +42,7 @@ test('activity renews the 30-day session, inactivity and password changes end ac
  f.advance(30*DAY);assert.equal(await invoke(f.store,'get','active'),null);
 });
 test('logout cannot be reversed by an in-flight save or touch, and storage failure fails closed',async()=>{
- const f=fixture(),value=f.value();await invoke(f.store,'set','logout',value);await invoke(f.store,'destroy','logout');
+ const f=fixture(),value=f.value();await invoke(f.store,'destroy','never-created');assert.equal(f.db.tables.length,0);await invoke(f.store,'set','logout',value);await invoke(f.store,'destroy','logout');
  await invoke(f.store,'set','logout',value);await invoke(f.store,'touch','logout',value);assert.equal(await invoke(f.store,'get','logout'),null);
  f.db.fail=true;await assert.rejects(invoke(f.store,'get','logout'),{status:503});await assert.rejects(invoke(f.store,'set','another',value),{status:503});
 });
